@@ -35,11 +35,11 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
-2.
-3.
-4.
-5.
-6.
-7.
-8.
+1. Every part has different roles to play which makes it easy for us to test and debug the code. The chat page communicates with the server and handler.py processes messages.
+2. We use a handbook search to retrieve relevant financial rules and their rule IDs. The system checks whether the quoted rule ID actually exists in the search results, which helps the ai to avoid making up things.
+3.The agent has limited permissions and can only perform the operations allowed by its tools. 
+4.We use exponential backoff to retry failed Gemini API calls up to 3 times, with increasing wait times. 
+5.Only necessary info and dumy employee data should be sent to the AI model. API keys are stored securely in .env.
+6.We use different data structures for different tasks. 
+7.We track prompt tokens, response tokens, total tokens and response time for each answer. LangSmith helps us monitor token usage and API costs.
+8.I worked module by module, following the GUIDE. workflow and using Kiro to understand requirements and implement features. I tested at every stage.
