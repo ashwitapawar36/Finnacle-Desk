@@ -67,7 +67,39 @@ def search(question: str) -> List[dict]:
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
     """
-    raise NotImplementedError("Module 2: fill in search()")
+    # Convert question to vector
+    question_vector = embed_question(question)
+    
+    # Open the ChromaDB collection
+    collection = open_collection()
+    
+    # Query for the TOP_K closest passages
+    results = collection.query(
+        query_embeddings=[question_vector],
+        n_results=TOP_K
+    )
+    
+    # Extract the parallel lists (ChromaDB returns nested lists for batch support)
+    ids = results["ids"][0]
+    distances = results["distances"][0]
+    metadatas = results["metadatas"][0]
+    
+    # Build passage dicts with scores
+    passages = []
+    for rule_id, distance, metadata in zip(ids, distances, metadatas):
+        # Calculate score: 1 - distance, clamped to [0, 1]
+        score = max(0.0, min(1.0, 1 - distance))
+        
+        passage = {
+            "rule_id": metadata["rule_id"],
+            "title": metadata["title"],
+            "text": metadata["text"],
+            "source": metadata["source"],
+            "score": score
+        }
+        passages.append(passage)
+    
+    return passages
 
 
 def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
@@ -76,4 +108,16 @@ def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
     A rule ID the search didn't find (for example a made-up FIN-099) is never in the list, so the desk
     never shows it as a source.
     """
-    raise NotImplementedError("Module 2: fill in found_rule_ids()")
+    # Build set of valid IDs from the search results
+    valid_ids = {p["rule_id"] for p in passages}
+    
+    # Find all rule IDs mentioned in the reply
+    mentioned_ids = RULE_ID.findall(reply)
+    
+    # Keep only valid IDs, in first-mention order, deduplicated
+    result = []
+    for rule_id in mentioned_ids:
+        if rule_id in valid_ids and rule_id not in result:
+            result.append(rule_id)
+    
+    return result
