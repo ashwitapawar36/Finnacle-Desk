@@ -49,4 +49,56 @@ def call_gemini(message_text: str, system_instruction: str) -> dict:
       usage_metadata (prompt_token_count, candidates_token_count, total_token_count);
     - duration: the seconds the call took, including any retries.
     """
-    raise NotImplementedError("Module 1: fill in call_gemini()")
+    # Step 1: Set up timing and retry mechanism
+    start_time = time.time()
+    
+    # Create retry configuration: 3 attempts max, exponential backoff (1s, 2s, 4s)
+    from tenacity import Retrying
+    retryer = Retrying(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(multiplier=1, min=1, max=4),
+        reraise=True
+    )
+    
+    try:
+        # Step 2: Implement the API call inside retry loop
+        for attempt in retryer:
+            with attempt:
+                # Create Gemini client with API key from environment
+                client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+                
+                # Build configuration with system instruction
+                config = types.GenerateContentConfig(system_instruction=system_instruction)
+                
+                # Call Gemini API
+                response = client.models.generate_content(
+                    model=MODEL_NAME,
+                    contents=message_text,
+                    config=config
+                )
+        
+        # Step 3: Extract reply text from response (empty string if no text)
+        reply = response.text if hasattr(response, 'text') else ""
+        
+        # Step 4: Extract token counts from response
+        usage = response.usage_metadata
+        usage_metadata = {
+            "input_tokens": usage.prompt_token_count,
+            "output_tokens": usage.candidates_token_count,
+            "total_tokens": usage.total_token_count
+        }
+        
+        # Step 6: Calculate duration and return result
+        duration = time.time() - start_time
+        
+        return {
+            "reply": reply,
+            "usage_metadata": usage_metadata,
+            "duration": duration
+        }
+        
+    except Exception as e:
+        # Step 5: Handle retry failures
+        # After 3 failed attempts, convert to GeminiAPIError
+        duration = time.time() - start_time
+        raise GeminiAPIError(f"Gemini API failed after 3 attempts: {str(e)}")
