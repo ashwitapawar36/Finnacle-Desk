@@ -35,11 +35,15 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1. Every part has different roles to play which makes it easy for us to test and debug the code. The chat page communicates with the server and handler.py processes messages.
-2. We use a handbook search to retrieve relevant financial rules and their rule IDs. The system checks whether the quoted rule ID actually exists in the search results, which helps the ai to avoid making up things.
-3.The agent has limited permissions and can only perform the operations allowed by its tools.   
-4.We use exponential backoff to retry failed Gemini API calls up to 3 times, with increasing wait times. 
-5.Only necessary info and dumy employee data should be sent to the AI model. API keys are stored securely in .env.
-6.We use different data structures for different tasks. 
-7.We track prompt tokens, response tokens, total tokens and response time for each answer. LangSmith helps us monitor token usage and API costs.
-8.I worked module by module, following the GUIDE. workflow and using Kiro to understand requirements and implement features. I tested at every stage.
+1. ->Every part has different roles to play which makes it easy for us to test and debug the code. The chat page communicates with the server and handler.py processes messages.
+->For module 3a, we mainly create tools using mcp servers (Fastmpi) through which the kiro accesses the tool we created which is get my expense claims in server.py to get employee's claims.
+2. ->We use a handbook search to retrieve relevant financial rules and their rule IDs. The system checks whether the quoted rule ID actually exists in the search results, which helps the ai to avoid making up things.3.The agent has limited permissions and can only perform the operations allowed by its tools.
+3. -> The asked_id is not allowed to search through the employee.csv and we do not pass the employee_id parameter in the main tool only context is passed to avoid prompt injection  .  The ai  model is not allowed to decide whose expense claims it can access.     
+ 4.->We use exponential backoff to retry failed Gemini API calls up to 3 times, with increasing wait times. 
+5.->Only necessary info and dumy employee data should be sent to the AI model. API keys are stored securely in .env.
+-> We use dummy data or synthetic data here for employee id and expense which is stored in the .csv file
+6.->We use different data structures for different tasks. 
+7.->We track prompt tokens, response tokens, total tokens and response time for each answer. LangSmith helps us monitor token usage and API costs.
+-> this claims tools retrives data locally from the given csv files so as for now there are no llm calls.
+8.->I worked module by module, following the GUIDE. workflow and using Kiro to understand requirements and implement features. I tested at every stage.
+ ->For module 3a, we only created claims tools which are accessed through the mcp servers and data retrieval is done from the csv file already given. 
