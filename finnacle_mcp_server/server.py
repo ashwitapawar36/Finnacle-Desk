@@ -5,6 +5,7 @@ the tool's name, its description (the docstring) and its inputs (the parameters)
 so write the description for the model: what the tool returns, and in what format.
 """
 
+import csv
 import json
 import logging
 from typing import Annotated
@@ -53,69 +54,35 @@ def search_handbook(
 
 # Module 3a: add the get_my_expense_claims tool below this line.
 
-
-class GetMyExpenseClaimsInput(BaseModel):
-    """No inputs: the model cannot name an employee."""
-    pass
+CLAIMS_FILE = handbook_search.PROJECT_FOLDER / "data" / "expense_claims.csv"
 
 
-def _read_expense_claims() -> list[dict]:
-    """Read all expense claims from data/expense_claims.csv.
-    
-    Returns a list of dictionaries, one per claim, with all CSV columns.
-    Raises an error if the file is missing or malformed.
-    """
-    import csv
-    from pathlib import Path
-    
-    csv_path = Path(__file__).parent.parent / "data" / "expense_claims.csv"
-    
-    try:
-        with open(csv_path, "r", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            return list(reader)
-    except FileNotFoundError:
-        logger.error("expense_claims.csv not found at %s", csv_path)
-        raise
-    except Exception as e:
-        logger.error("Error reading expense_claims.csv: %s", e)
-        raise
+class NoInput(BaseModel):
+    """get_my_expense_claims takes no input: the model must have no way to name an employee."""
+    model_config = {"extra": "forbid"}
 
 
 @mcp.tool()
 def get_my_expense_claims(ctx: Context) -> str:
     """Get the expense claims of the employee who is asking.
-    
-    Takes no input. Returns a JSON list of expense claims for the calling employee,
-    ordered newest first by submission date. Each claim has these fields:
-    - claim_id: the claim identifier (e.g. EXP-0033)
-    - employee_id: who filed the claim (e.g. E017)
-    - expense_date: when the expense occurred, YYYY-MM-DD format
-    - vendor: where the money was spent
-    - category: expense type (meal, local_conveyance, client_entertainment, etc.)
-    - amount: cost in rupees, as a number
-    - status: approved, pending, or rejected
-    - submitted_on: when the claim was filed, YYYY-MM-DD format
-    
-    Returns an empty list [] if the employee has no claims.
+
+    Input: none. Pass an empty object. The desk supplies who is asking; never pass an employee ID.
+    Returns: a JSON list of that employee's claims, newest expense_date first (an empty list if
+    there are none). Each claim has claim_id (for example EXP-0033), employee_id, expense_date
+    (YYYY-MM-DD), vendor, category, amount (in rupees), status (for example pending or approved),
+    decided_by, and submitted_on (YYYY-MM-DD).
     """
-    asker_id = getattr(ctx.request_context.meta, "asker_id", None)
+    asker_id = asker_id_from(ctx)
     logger.info("get_my_expense_claims called by %s", asker_id)
-    
-    if asker_id is None:
-        raise ValueError("No asker specified")
-    
-    # Read all claims and filter to only this employee's claims
-    all_claims = _read_expense_claims()
-    my_claims = [claim for claim in all_claims if claim["employee_id"] == asker_id]
-    
-    # Sort newest first: by submitted_on descending, then expense_date descending
-    # Convert dates to tuples for sorting, then negate for descending order
-    def sort_key(claim):
-        # Parse dates as strings in YYYY-MM-DD format, which sort correctly
-        return (claim["submitted_on"], claim["expense_date"])
-    
-    my_claims.sort(key=sort_key, reverse=True)
-    
-    # Return as JSON
-    return json.dumps(my_claims, ensure_ascii=False)
+    if not asker_id:
+        raise ValueError("No asker in the request's _meta: the desk must send asker_id.")
+    NoInput()
+
+    with open(CLAIMS_FILE, encoding="utf-8", newline="") as f:
+        claims = [
+            {**row, "amount": float(row["amount"])}
+            for row in csv.DictReader(f)
+            if row["employee_id"] == asker_id
+        ]
+    claims.sort(key=lambda c: c["expense_date"], reverse=True)
+    return json.dumps(claims, ensure_ascii=False)
