@@ -48,6 +48,8 @@ For each question, write two or three sentences in your own words, with one real
 ->The guard blocks requests for other employees' claims before any AI call. the agent has a four-call limit.
 
 ->The agent doesnt allow duplicate filing option  in rule  fin-008 and in fin 003 the claim must be filed within 30 days of expense date. Here the agent is not allowed to approve automatically withotu checking the rules first.
+
+->In mod 5, system doesn't allow unauthorized or repeated manager decisions. The approval links are signed by HMAC and signatures are verified and hmac is compared.
        
  4.->We use exponential backoff to retry failed Gemini API calls up to 3 times, with increasing wait times. 
 
@@ -60,6 +62,8 @@ For each question, write two or three sentences in your own words, with one real
 ->I used a graph in LangGraph with model and tool nodes connected by edges.
 
 ->here a decision table is used and set from python is used which has the (vendor,date) pairs. These are used to check for duplicate claims and also check if it is filed within 30 days of expense date.
+
+->In mod 5, we use Hash based Message Authentication Code to verify that approval links haven't been tampered with.
 
 7.->We track prompt tokens, response tokens, total tokens and response time for each answer. LangSmith helps us monitor token usage and API costs.
 
@@ -76,3 +80,5 @@ For each question, write two or three sentences in your own words, with one real
 ->I implemented MCP tool in Module 3a and created guard and LangGraph in Module 3b. This module was focused on providing confidentiality towards access of other employee's claims and data.
 
 ->For module 4, i learnt how to use sets and check duplicates and apply rules to not allow prompt injection attacks.
+
+->In mod 5, I implemented secure manager approval using HMAC. I worked on approvals.py to record manager decisions.
